@@ -28,47 +28,53 @@ nano .env  # Replace placeholder with your ACTUAL API key
 
 # 5. Verify setup
 python judge.py
-
-
-
-
-
 ```
-Prompt Design Rationale
 
-This prompt is structured as a self-contained decision engine with explicit, sequential reasoning steps to maximize reliability and determinism.
+# Prompt Design Rationale
+*AI Judge Decision Engine – Design Documentation*
 
-Decision Flow
+## 🧠 Overview
+
+This prompt is designed as a **self-contained decision engine** with explicit sequential reasoning steps to maximize reliability, determinism, and explainability in a judge-style LLM system.
+
+The architecture mirrors human judgment flow and proactively prevents common LLM failure modes.
+
+---
+
+## 🔄 Decision Flow
+
 STEP 1: Intent Understanding
 → STEP 2: Validity Check
 → STEP 3: Game Logic
 
 
-This architecture mirrors human judgment flow and mitigates common LLM failure modes.
+Each step is isolated, ordered, and non-overlapping to ensure predictable outcomes.
 
-Core Design Principles
-1. State Injection over Memory Reliance
+---
 
-Instead of trusting the model to implicitly remember prior actions (e.g., bomb usage), state is explicitly injected into every request:
+## 🏗️ Core Design Principles
 
-"bomb_used": true | false
+### 1️⃣ State Injection over Memory Reliance
 
+Instead of relying on the model to remember prior actions (e.g., bomb usage), state is **explicitly injected into every request**:
 
-This eliminates state drift across turns and ensures deterministic validation.
+```json
+{
+  "bomb_used": true | false
+}
+This eliminates state drift across turns and guarantees deterministic validation.
 
-2. Negative Space Definition
+2️⃣ Negative Space Definition
+Rather than listing every possible ambiguous input, ambiguity is defined via rules, such as:
 
-Rather than enumerating every ambiguous input, ambiguity is defined by rules, such as:
-
-Multiple move types mentioned
+Multiple move types mentioned in a single input
 
 Vague descriptors without canonical mapping
 
-This approach generalizes better to unseen edge cases than exhaustive examples.
+This approach generalizes better to unseen edge cases than exhaustive example lists.
 
-3. Output Schema Enforcement
-
-The model is required to return pure JSON with mandatory fields:
+3️⃣ Output Schema Enforcement
+The model is required to return pure JSON only, with mandatory fields such as:
 
 decision
 
@@ -76,83 +82,71 @@ explanation
 
 normalized_move
 
-(others as required)
-
 This creates a strict contract between the prompt and downstream parsers.
+
 The mandatory explanation field forces the model to show its reasoning, satisfying explainability requirements.
 
-4. Constraint-First Framing
-
-Rules are presented as:
+4️⃣ Constraint-First Framing
+Rules are structured as:
 
 INTERNAL REFERENCE ONLY
 
 CRITICAL CONSTRAINTS
 
-This prioritizes rule adherence over creative interpretation—essential for a judge-style role.
+This prioritizes rule adherence over creative interpretation, which is essential for a judge role.
 
-Key Outcome
+✅ Key Outcome
+~95% logic coverage implemented directly in the prompt
 
-This design achieves ~95% logic coverage directly in the prompt, requiring minimal glue code.
-It demonstrates a core principle of conversational AI systems:
+Minimal glue code required
 
-The prompt is the product, not just a wrapper around hardcoded rules.
+Deterministic and explainable decision-making
 
-Failure Cases Considered
+Key insight:
+In conversational AI systems, the prompt is the product, not just a wrapper around hardcoded logic.
+
+⚠️ Failure Cases Considered
 Failure Mode	Example	Handling Strategy	Prompt Mechanism
-State leakage	Bomb reused after first use	Explicit state validation	bomb_used: true → bomb attempts INVALID
-Ambiguity masking	"rock and paper"	Ambiguity detection	Multiple move types → UNCLEAR
-Vague descriptors	"something explosive"	Canonical mapping required	Vague descriptors → UNCLEAR
-Emoji-only input	💣	Symbol normalization	Intent extraction + move normalization
-Format drift	JSON wrapped in code blocks	Strict output rules	RETURN ONLY VALID JSON
-Empty input	Whitespace-only	Explicit invalid category	nonsense input → bot win
-Rule hallucination	Invented lizard/spock	Rule restriction	NEVER invent rules beyond specified
-Critical Insight
+State leakage	Bomb reused	Explicit state validation	bomb_used: true → bomb INVALID
+Ambiguity masking	rock and paper	Ambiguity detection	Multiple moves → UNCLEAR
+Vague descriptors	something explosive	Canonical mapping required	Vague → UNCLEAR
+Emoji-only input	💣	Symbol normalization	Intent extraction
+Format drift	JSON in code blocks	Strict output rule	RETURN ONLY VALID JSON
+Empty input	Whitespace only	Explicit invalid category	nonsense input → bot win
+Rule hallucination	lizard/spock	Rule restriction	NEVER invent rules
+🚨 Critical Insight
+The most dangerous failure is not misjudging a move —
+it is failing to explain why.
 
-The most dangerous failure is not misjudging a move—it is failing to explain the judgment.
+Every decision path mandates explanation generation, ensuring transparency even during invalid or error states.
 
-Every decision path mandates explanation generation, ensuring transparency even when errors occur.
+🚀 Next Improvements
+🔢 Confidence Scoring
+Add probabilistic confidence to outputs:
 
-Next Improvements
-1. Confidence Scoring
+{
+  "confidence": 0.92
+}
+Low-confidence decisions (e.g., rock-ish) could trigger clarification instead of immediate INVALID.
 
-Add probabilistic confidence to decisions:
-
-"confidence": 0.92
-
-
-Low-confidence cases (e.g., "rock-ish") could trigger clarification requests instead of immediate INVALID rulings.
-
-2. Multi-Turn Coherence
-
+🔁 Multi-Turn Coherence
 Track short-term context (last 2–3 turns) to handle corrections like:
 
-“Actually, I meant paper!”
+"Actually, I meant paper!"
+This prevents misclassification as new ambiguous input.
 
-This avoids misclassifying corrections as new ambiguous inputs.
+🧪 Adversarial Testing Harness
+Planned test automation includes:
 
-3. Adversarial Testing Harness
+Generating edge cases via LLM
 
-Automate robustness testing by:
+Measuring consistency across paraphrases
 
-Generating edge cases via LLM (e.g., “Generate 50 ambiguous RPS inputs”)
+Scoring explanation quality via rubric-based evaluation
 
-Measuring decision consistency across paraphrases
+🧭 Progressive Disclosure
+For UNCLEAR decisions, provide targeted guidance instead of generic rephrase prompts:
 
-Scoring explanation quality using a rubric
-
-4. Progressive Disclosure
-
-For UNCLEAR decisions, provide targeted guidance:
-
-“You said ‘sharp thing’ — did you mean scissors?”
-
-This improves UX over generic rephrase prompts.
-
-5. Model-Agnostic Output Schema
-
-Formalize the JSON contract using a JSON Schema file, enabling seamless model swaps (Gemini → Claude → GPT) without code changes.
-
-Final Takeaway
-
-This implementation demonstrates that production-grade conversational agents demand the same rigor as traditional software systems—where instruction clarity directly determines system reliability.
+"You said 'sharp thing' — did you mean scissors?"
+🔄 Model-Agnostic Output Schema
+Formalize the JSON contract using a JSON Schema file to allow seamless model swaps (Gemini → Claude → GPT) without code changes.
