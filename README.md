@@ -64,7 +64,7 @@ Instead of relying on the model to remember prior actions (e.g., bomb usage), st
 }
 This eliminates state drift across turns and guarantees deterministic validation.
 ```
-2️⃣ Negative Space Definition
+# 2️⃣ Negative Space Definition
 Rather than listing every possible ambiguous input, ambiguity is defined via rules, such as:
 
 Multiple move types mentioned in a single input
@@ -73,7 +73,7 @@ Vague descriptors without canonical mapping
 
 This approach generalizes better to unseen edge cases than exhaustive example lists.
 
-3️⃣ Output Schema Enforcement
+# 3️⃣ Output Schema Enforcement
 The model is required to return pure JSON only, with mandatory fields such as:
 
 decision
@@ -86,7 +86,7 @@ This creates a strict contract between the prompt and downstream parsers.
 
 The mandatory explanation field forces the model to show its reasoning, satisfying explainability requirements.
 
-4️⃣ Constraint-First Framing
+# 4️⃣ Constraint-First Framing
 Rules are structured as:
 
 INTERNAL REFERENCE ONLY
@@ -95,7 +95,7 @@ CRITICAL CONSTRAINTS
 
 This prioritizes rule adherence over creative interpretation, which is essential for a judge role.
 
-✅ Key Outcome
+# ✅ Key Outcome
 ~95% logic coverage implemented directly in the prompt
 
 Minimal glue code required
@@ -105,23 +105,30 @@ Deterministic and explainable decision-making
 Key insight:
 In conversational AI systems, the prompt is the product, not just a wrapper around hardcoded logic.
 
-⚠️ Failure Cases Considered
-Failure Mode	Example	Handling Strategy	Prompt Mechanism
+# ⚠️ Failure Cases Considered
+
 State leakage	Bomb reused	Explicit state validation	bomb_used: true → bomb INVALID
+
 Ambiguity masking	rock and paper	Ambiguity detection	Multiple moves → UNCLEAR
+
 Vague descriptors	something explosive	Canonical mapping required	Vague → UNCLEAR
+
 Emoji-only input	💣	Symbol normalization	Intent extraction
+
 Format drift	JSON in code blocks	Strict output rule	RETURN ONLY VALID JSON
+
 Empty input	Whitespace only	Explicit invalid category	nonsense input → bot win
+
 Rule hallucination	lizard/spock	Rule restriction	NEVER invent rules
-🚨 Critical Insight
+
+# 🚨 Critical Insight
 The most dangerous failure is not misjudging a move —
 it is failing to explain why.
 
 Every decision path mandates explanation generation, ensuring transparency even during invalid or error states.
 
-🚀 Next Improvements
-🔢 Confidence Scoring
+# 🚀 Next Improvements
+## 🔢 Confidence Scoring
 Add probabilistic confidence to outputs:
 ```json
 {
@@ -129,13 +136,13 @@ Add probabilistic confidence to outputs:
 }
 Low-confidence decisions (e.g., rock-ish) could trigger clarification instead of immediate INVALID.
 ```
-🔁 Multi-Turn Coherence
+## 🔁 Multi-Turn Coherence
 Track short-term context (last 2–3 turns) to handle corrections like:
 
 "Actually, I meant paper!"
 This prevents misclassification as new ambiguous input.
 
-🧪 Adversarial Testing Harness
+##🧪 Adversarial Testing Harness
 Planned test automation includes:
 
 Generating edge cases via LLM
@@ -144,9 +151,9 @@ Measuring consistency across paraphrases
 
 Scoring explanation quality via rubric-based evaluation
 
-🧭 Progressive Disclosure
+## 🧭 Progressive Disclosure
 For UNCLEAR decisions, provide targeted guidance instead of generic rephrase prompts:
 
 "You said 'sharp thing' — did you mean scissors?"
-🔄 Model-Agnostic Output Schema
+## 🔄 Model-Agnostic Output Schema
 Formalize the JSON contract using a JSON Schema file to allow seamless model swaps (Gemini → Claude → GPT) without code changes.
