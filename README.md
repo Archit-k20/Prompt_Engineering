@@ -63,7 +63,7 @@ Instead of relying on the model to remember prior actions (e.g., bomb usage), st
   "bomb_used": true | false
 }
 This eliminates state drift across turns and guarantees deterministic validation.
-
+```
 2️⃣ Negative Space Definition
 Rather than listing every possible ambiguous input, ambiguity is defined via rules, such as:
 
@@ -123,12 +123,12 @@ Every decision path mandates explanation generation, ensuring transparency even 
 🚀 Next Improvements
 🔢 Confidence Scoring
 Add probabilistic confidence to outputs:
-
+```json
 {
   "confidence": 0.92
 }
 Low-confidence decisions (e.g., rock-ish) could trigger clarification instead of immediate INVALID.
-
+```
 🔁 Multi-Turn Coherence
 Track short-term context (last 2–3 turns) to handle corrections like:
 
